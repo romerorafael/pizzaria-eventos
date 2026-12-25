@@ -1,0 +1,10 @@
+bin/
+obj/
+.vs/
+.idea/
+*.user
+TestResults/
+
+# Senhas e configurações locais
+.env
+appsettings.Local.json

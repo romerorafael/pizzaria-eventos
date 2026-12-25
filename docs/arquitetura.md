@@ -1,0 +1,133 @@
+# Arquitetura
+
+Este documento descreve o sistema completo. Cada parte só é construída no passo indicado no [README](../README.md).
+
+## Visão geral
+
+```mermaid
+flowchart LR
+    Cliente -->|HTTP| Pedidos
+    Pedidos -->|PedidoCriado| Broker{{Broker}}
+    Broker -->|PedidoCriado| Cozinha
+    Cozinha -->|PizzaPronta| Broker
+    Broker -->|PizzaPronta| Entrega
+    Entrega -->|PedidoEntregue| Broker
+    Broker -->|todos os eventos| Painel
+    Painel -->|tela ao vivo| Navegador
+```
+
+O **broker** é o correio do sistema: recebe as mensagens, guarda e entrega. No computador, é o RabbitMQ. Na nuvem,
+o Pub/Sub.
+
+## Vocabulário
+
+| Termo | Significado |
+|---|---|
+| Evento | Mensagem que conta algo que já aconteceu. Por isso o nome fica no passado: `PedidoCriado`. |
+| Produtor | Quem publica a mensagem. Não sabe quem vai receber. |
+| Consumidor | Quem recebe e processa a mensagem. |
+| Fila | Onde as mensagens esperam até o consumidor processar. |
+| Confirmação (*ack*) | Aviso do consumidor de que terminou. Sem ela, o broker entrega a mensagem de novo. |
+
+## Serviços
+
+Cada serviço tem uma única responsabilidade e roda sozinho.
+
+| Serviço | Responsabilidade | Recebe | Publica |
+|---|---|---|---|
+| Pedidos | Aceitar e validar pedidos | HTTP | `PedidoCriado` |
+| Cozinha | Preparar a pizza | `PedidoCriado` | `PizzaPronta` |
+| Entrega | Levar ao cliente | `PizzaPronta` | `PedidoEntregue` |
+| Painel | Mostrar a situação dos pedidos ao vivo | todos os eventos | nada |
+
+Regras:
+
+- Um serviço nunca chama outro diretamente nem lê o banco de outro.
+- O Painel monta a própria visão a partir dos eventos.
+- Para simplificar, cada pedido tem uma pizza. O preparo e a entrega são simulados com uma espera curta.
+
+## Eventos
+
+Todo evento viaja no mesmo envelope:
+
+| Campo | Para quê |
+|---|---|
+| `id` | Identifica a mensagem e permite descobrir duplicadas |
+| `tipo` | Nome do evento |
+| `versao` | Permite mudar o formato no futuro |
+| `ocorridoEm` | Data e hora em UTC |
+| `pedidoId` | Liga todos os eventos do mesmo pedido |
+| `dados` | Conteúdo próprio de cada evento |
+
+Exemplo:
+
+```json
+{
+  "id": "5b0c1f0e-6a55-4f0e-9d39-0c5c1a7e2b11",
+  "tipo": "PedidoCriado",
+  "versao": 1,
+  "ocorridoEm": "2026-12-25T22:30:00Z",
+  "pedidoId": "c1d7a3a4-2f43-4a53-8a0b-7f4b7c0f9e22",
+  "dados": { "cliente": "Ana", "sabor": "Calabresa" }
+}
+```
+
+## Filas
+
+Cada consumidor tem a própria fila. Assim, todos os interessados recebem uma cópia do evento, e a parada de um não
+atrapalha os outros.
+
+| Fila | Recebe |
+|---|---|
+| `cozinha` | `PedidoCriado` |
+| `entrega` | `PizzaPronta` |
+| `painel` | todos |
+
+## Quando algo falha
+
+| Situação | Resposta | Passo |
+|---|---|---|
+| Consumidor desligado | A mensagem espera na fila | 2 |
+| Consumidor cai no meio do trabalho | Sem confirmação, a mensagem é entregue de novo | 2 |
+| Erro passageiro | Nova tentativa, com espera crescente | 4 |
+| Erro que não passa | A mensagem vai para uma fila de erros | 4 |
+| Mensagem duplicada | O consumidor guarda os `id` já processados e ignora a repetição | 4 e 5 |
+| Pedido salvo, mas evento não publicado | *Outbox*: os dois são gravados na mesma transação, e o evento é publicado depois | 5 |
+
+A entrega é **pelo menos uma vez**: uma mensagem pode chegar repetida, e todo consumidor precisa aguentar isso.
+A ordem também não é garantida. O Painel não pode voltar um pedido para uma situação anterior.
+
+## Organização do código
+
+```
+src/
+  Contratos/             eventos e envelope, sem dependências
+  Mensageria/            interfaces para publicar e consumir
+  Mensageria.RabbitMq/   implementação local (passo 2)
+  Mensageria.PubSub/     implementação na nuvem (passo 8)
+  Pedidos/  Cozinha/  Entrega/  Painel/
+tests/
+```
+
+Como o SOLID aparece aqui:
+
+- **Responsabilidade única:** cada serviço cuida de uma etapa.
+- **Aberto/fechado:** um novo interessado, como um serviço de avaliações, entra com uma fila nova, sem mudar quem
+  publica.
+- **Substituição:** RabbitMQ e Pub/Sub precisam passar nos mesmos testes de comportamento.
+- **Segregação de interfaces:** publicar e consumir são interfaces separadas. Pedidos só publica, e o Painel só consome.
+- **Inversão de dependência:** as regras dependem das interfaces de `Mensageria`, e só a inicialização de cada
+  serviço escolhe a implementação.
+
+## Decisões
+
+| Decisão | Motivo | Custo aceito |
+|---|---|---|
+| Serviços separados, num só repositório | Ver a mensageria funcionando entre programas de verdade | Mais peças do que uma pizzaria pequena precisaria |
+| Eventos, sem um coordenador central | O fluxo é simples e reto | O caminho completo só aparece juntando os eventos |
+| RabbitMQ no computador | Mostra filas e mensagens numa tela própria e roda no Docker | Será preciso trocar na nuvem |
+| Pub/Sub na nuvem | Entrega por HTTP, o que permite ao Cloud Run desligar quando ocioso | As filas são configuradas de outro jeito |
+| Biblioteca do RabbitMQ direto, sem MassTransit ou similar | Aprender o que essas ferramentas escondem | Escrever mais código |
+| PostgreSQL, só no passo 5 | Primeiro sentir o problema, depois resolver | Até lá, reiniciar um serviço apaga a memória dele |
+
+Em aberto: onde hospedar o PostgreSQL na nuvem (passo 7).
