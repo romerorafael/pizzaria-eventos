@@ -27,6 +27,7 @@ o Pub/Sub.
 | Produtor | Quem publica a mensagem. Não sabe quem vai receber. |
 | Consumidor | Quem recebe e processa a mensagem. |
 | Fila | Onde as mensagens esperam até o consumidor processar. |
+| Exchange | Quem recebe a mensagem do produtor e coloca uma cópia em cada fila interessada. A nossa se chama `pizzaria`. |
 | Confirmação (*ack*) | Aviso do consumidor de que terminou. Sem ela, o broker entrega a mensagem de novo. |
 
 ## Serviços
@@ -88,7 +89,7 @@ atrapalha os outros.
 | Situação | Resposta | Passo |
 |---|---|---|
 | Consumidor desligado | A mensagem espera na fila | 2 |
-| Consumidor cai no meio do trabalho | Sem confirmação, a mensagem é entregue de novo | 2 |
+| Consumidor cai no meio do trabalho | A confirmação só vem depois do trabalho. Sem ela, a mensagem é entregue de novo | 2 |
 | Erro passageiro | Nova tentativa, com espera crescente | 4 |
 | Erro que não passa | A mensagem vai para uma fila de erros | 4 |
 | Mensagem duplicada | O consumidor guarda os `id` já processados e ignora a repetição | 4 e 5 |
@@ -108,6 +109,22 @@ src/
   Pedidos/  Cozinha/  Entrega/  Painel/
 tests/
 ```
+
+Dentro de cada serviço, o código é separado por responsabilidade. Exemplo com Pedidos:
+
+```
+Pedidos/
+  Dominio/      o que é um pedido e suas regras: Pedido
+  Aplicacao/    o que o serviço faz: CriarPedido
+  Api/          entrada por HTTP: NovoPedidoRequest, PedidosEndpoints
+  Program.cs    só liga as peças e inicia o serviço
+```
+
+- As dependências apontam para dentro: `Api` conhece `Aplicacao`, que conhece `Dominio`. O `Dominio` não conhece ninguém.
+- Só o `Program.cs` conhece o RabbitMQ, por meio de `Mensageria.RabbitMq`. O resto usa as interfaces de `Mensageria`.
+- Cada classe, record ou interface fica no próprio arquivo, com o mesmo nome.
+- Um objeto nunca existe em estado inválido: as regras são conferidas no construtor.
+- Um serviço sem HTTP, como a Cozinha, não tem a pasta `Api`.
 
 Como o SOLID aparece aqui:
 

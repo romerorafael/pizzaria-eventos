@@ -9,7 +9,7 @@ O desenho do sistema e as decisões estão em [docs/arquitetura.md](docs/arquite
 
 - [x] **0. Arquitetura e repositório:** serviços, eventos e responsabilidades
 - [x] **1. Primeira mensagem:** um programa envia, outro recebe
-- [ ] **2. Pedidos e Cozinha:** API publicando e confirmação de mensagem
+- [x] **2. Pedidos e Cozinha:** API publicando e confirmação de mensagem
 - [ ] **3. Entrega e Painel ao vivo:** um evento com vários interessados
 - [ ] **4. Quebrar de propósito:** novas tentativas, fila de erros e mensagens duplicadas
 - [ ] **5. Banco de dados e outbox:** não perder mensagem entre o banco e a fila
@@ -20,4 +20,26 @@ O desenho do sistema e as decisões estão em [docs/arquitetura.md](docs/arquite
 ## Requisitos
 
 - .NET SDK 11
-- Docker Desktop, a partir do passo 1
+- Docker Desktop
+
+## Rodar
+
+Suba o RabbitMQ e ligue cada serviço em um terminal:
+
+```powershell
+docker compose up -d
+```
+```powershell
+dotnet run --project src/Cozinha
+```
+```powershell
+dotnet run --project src/Pedidos
+```
+
+Faça um pedido em outro terminal:
+
+```powershell
+Invoke-RestMethod -Method Post -Uri http://localhost:5100/pedidos -ContentType 'application/json' -Body '{"cliente":"Ana","sabor":"Calabresa"}'
+```
+
+A tela do RabbitMQ fica em http://localhost:15672, com usuário e senha `guest`.
