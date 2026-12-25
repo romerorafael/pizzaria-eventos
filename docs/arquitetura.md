@@ -89,18 +89,24 @@ atrapalha os outros.
 O Painel tem uma fila por evento, porque cada consumidor trata um único tipo. Assim, o consumidor da Cozinha e da
 Entrega serve para ele sem mudança.
 
+Cada fila tem uma fila de erros ao lado, com o final `-erros`, como `cozinha-erros`. O RabbitMQ não muda as opções de
+uma fila que já existe: para mudá-las, é preciso apagar a fila antes.
+
 ## Quando algo falha
 
 | Situação | Resposta | Passo |
 |---|---|---|
 | Consumidor desligado | A mensagem espera na fila | 2 |
 | Consumidor cai no meio do trabalho | A confirmação só vem depois do trabalho. Sem ela, a mensagem é entregue de novo | 2 |
-| Erro passageiro | Nova tentativa, com espera crescente | 4 |
+| Erro passageiro | Até 4 tentativas, com espera de 1, 2 e 4 segundos | 4 |
 | Erro que não passa | A mensagem vai para uma fila de erros | 4 |
 | Mensagem duplicada | O consumidor guarda os `id` já processados e ignora a repetição | 4 e 5 |
 | Pedido salvo, mas evento não publicado | *Outbox*: os dois são gravados na mesma transação, e o evento é publicado depois | 5 |
 
 A entrega é **pelo menos uma vez**: uma mensagem pode chegar repetida, e todo consumidor precisa aguentar isso.
+Cada evento recebido passa por camadas: `ManipuladorSemRepeticao`, `ManipuladorComTentativas` e, por fim, a classe do
+serviço. Os `id` ficam na memória até o passo 5, e um reinício apaga essa lista.
+
 A ordem também não é garantida. O Painel não pode voltar um pedido para uma situação anterior.
 
 ## Organização do código
@@ -122,6 +128,7 @@ Pedidos/
   Dominio/      o que é um pedido e suas regras: Pedido
   Aplicacao/    o que o serviço faz: CriarPedido
   Api/          entrada por HTTP: NovoPedidoRequest, PedidosEndpoints
+  Infraestrutura/  ferramentas concretas, como o FornoSimulado da Cozinha
   Program.cs    só liga as peças e inicia o serviço
 ```
 

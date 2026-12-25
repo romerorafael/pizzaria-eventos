@@ -11,7 +11,7 @@ O desenho do sistema e as decisões estão em [docs/arquitetura.md](docs/arquite
 - [x] **1. Primeira mensagem:** um programa envia, outro recebe
 - [x] **2. Pedidos e Cozinha:** API publicando e confirmação de mensagem
 - [x] **3. Entrega e Painel ao vivo:** um evento com vários interessados
-- [ ] **4. Quebrar de propósito:** novas tentativas, fila de erros e mensagens duplicadas
+- [x] **4. Quebrar de propósito:** novas tentativas, fila de erros e mensagens duplicadas
 - [ ] **5. Banco de dados e outbox:** não perder mensagem entre o banco e a fila
 - [ ] **6. Contêineres e testes automáticos:** Docker e GitHub Actions
 - [ ] **7. Primeiro serviço na nuvem:** Cloud Run, configuração, segredos e alerta de orçamento
@@ -49,3 +49,10 @@ Invoke-RestMethod -Method Post -Uri http://localhost:5100/pedidos -ContentType '
 ```
 
 Acompanhe os pedidos ao vivo em http://localhost:5200. A tela do RabbitMQ fica em http://localhost:15672, com usuário e senha `guest`.
+
+## Provocar falhas
+
+| Sabor | O que acontece |
+|---|---|
+| `Teimosa` | O forno falha duas vezes e depois funciona |
+| `Impossivel` | O forno falha sempre, e o pedido vai para a fila `cozinha-erros` |
