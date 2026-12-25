@@ -12,7 +12,7 @@ public sealed class Pedido
         Sabor = sabor;
     }
 
-    public Guid Id { get; }
-    public string Cliente { get; }
-    public string Sabor { get; }
+    public Guid Id { get; private init; }
+    public string Cliente { get; private init; }
+    public string Sabor { get; private init; }
 }

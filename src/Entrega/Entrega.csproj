@@ -13,5 +13,6 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Mensageria.RabbitMq\Mensageria.RabbitMq.csproj" />
+    <ProjectReference Include="..\Mensageria.Postgres\Mensageria.Postgres.csproj" />
   </ItemGroup>
 </Project>

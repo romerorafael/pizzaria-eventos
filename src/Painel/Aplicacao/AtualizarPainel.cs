@@ -9,9 +9,9 @@ public sealed class AtualizarPainel :
     IManipuladorDeEvento<PizzaPronta>,
     IManipuladorDeEvento<PedidoEntregue>
 {
-    private readonly QuadroDePedidos _quadro;
+    private readonly IQuadroDePedidos _quadro;
 
-    public AtualizarPainel(QuadroDePedidos quadro)
+    public AtualizarPainel(IQuadroDePedidos quadro)
     {
         _quadro = quadro;
     }
@@ -33,8 +33,6 @@ public sealed class AtualizarPainel :
 
     private Task AtualizarAsync(Guid pedidoId, string cliente, string sabor, SituacaoDoPedido situacao)
     {
-        _quadro.Atualizar(new PedidoNoPainel(pedidoId, cliente, sabor, situacao));
-
-        return Task.CompletedTask;
+        return _quadro.AtualizarAsync(new PedidoNoPainel(pedidoId, cliente, sabor, situacao));
     }
 }

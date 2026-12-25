@@ -13,7 +13,6 @@ public static class RabbitMqServiceCollectionExtensions
 
         services.AddSingleton<IConnection>(_ => conexao);
         services.AddSingleton<IPublicadorDeEventos, PublicadorRabbitMq>();
-        services.AddSingleton<IRegistroDeEventos, RegistroEmMemoria>();
     }
 
     public static void AddConsumidorRabbitMq<TDados, TManipulador>(this IServiceCollection services, string fila)

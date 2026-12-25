@@ -105,9 +105,29 @@ uma fila que já existe: para mudá-las, é preciso apagar a fila antes.
 
 A entrega é **pelo menos uma vez**: uma mensagem pode chegar repetida, e todo consumidor precisa aguentar isso.
 Cada evento recebido passa por camadas: `ManipuladorSemRepeticao`, `ManipuladorComTentativas` e, por fim, a classe do
-serviço. Os `id` ficam na memória até o passo 5, e um reinício apaga essa lista.
+serviço. Os `id` ficam na tabela `eventos_processados` do banco de cada consumidor.
 
 A ordem também não é garantida. O Painel não pode voltar um pedido para uma situação anterior.
+
+## Bancos
+
+Um só PostgreSQL, com um banco para cada serviço.
+
+| Banco | Tabelas |
+|---|---|
+| `pedidos` | `pedidos` e `eventos_pendentes` |
+| `cozinha`, `entrega` | `eventos_processados` |
+| `painel` | `eventos_processados` e `quadro` |
+
+O *outbox* funciona em duas partes:
+
+1. `RepositorioDePedidos` grava o pedido e o evento na mesma transação.
+2. `PublicadorDeEventosPendentes` procura, a cada segundo, os eventos sem `PublicadoEm`, publica e marca. Se cair entre
+   publicar e marcar, o evento sai de novo com o mesmo `id`, e o consumidor ignora a repetição.
+
+Limite conhecido: só Pedidos tem *outbox*. Se a Cozinha cair depois de publicar `PizzaPronta` e antes de guardar o `id`
+recebido, ela refaz a pizza e publica um evento com outro `id`, que ninguém reconhece como repetido. O mesmo vale para
+a Entrega.
 
 ## Organização do código
 
@@ -116,6 +136,7 @@ src/
   Contratos/             eventos e envelope, sem dependências
   Mensageria/            interfaces para publicar e consumir
   Mensageria.RabbitMq/   implementação local (passo 2)
+  Mensageria.Postgres/   registro dos eventos já processados (passo 5)
   Mensageria.PubSub/     implementação na nuvem (passo 8)
   Pedidos/  Cozinha/  Entrega/  Painel/
 tests/
@@ -158,5 +179,7 @@ Como o SOLID aparece aqui:
 | Pub/Sub na nuvem | Entrega por HTTP, o que permite ao Cloud Run desligar quando ocioso | As filas são configuradas de outro jeito |
 | Biblioteca do RabbitMQ direto, sem MassTransit ou similar | Aprender o que essas ferramentas escondem | Escrever mais código |
 | PostgreSQL, só no passo 5 | Primeiro sentir o problema, depois resolver | Até lá, reiniciar um serviço apaga a memória dele |
+| Entity Framework em Pedidos, SQL direto no resto | Pedidos grava duas tabelas juntas e muda com o tempo. As outras são pequenas e fixas | Dois jeitos de acessar o banco |
+| *Outbox* consultado a cada segundo | Simples de entender | Até um segundo de espera por evento |
 
 Em aberto: onde hospedar o PostgreSQL na nuvem (passo 7).
