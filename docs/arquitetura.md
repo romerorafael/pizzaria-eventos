@@ -82,7 +82,12 @@ atrapalha os outros.
 |---|---|
 | `cozinha` | `PedidoCriado` |
 | `entrega` | `PizzaPronta` |
-| `painel` | todos |
+| `painel-pedido-criado` | `PedidoCriado` |
+| `painel-pizza-pronta` | `PizzaPronta` |
+| `painel-pedido-entregue` | `PedidoEntregue` |
+
+O Painel tem uma fila por evento, porque cada consumidor trata um único tipo. Assim, o consumidor da Cozinha e da
+Entrega serve para ele sem mudança.
 
 ## Quando algo falha
 

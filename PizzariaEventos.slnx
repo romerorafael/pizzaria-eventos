@@ -2,8 +2,10 @@
   <Folder Name="/src/">
     <Project Path="src/Contratos/Contratos.csproj" />
     <Project Path="src/Cozinha/Cozinha.csproj" />
+    <Project Path="src/Entrega/Entrega.csproj" />
     <Project Path="src/Mensageria.RabbitMq/Mensageria.RabbitMq.csproj" />
     <Project Path="src/Mensageria/Mensageria.csproj" />
+    <Project Path="src/Painel/Painel.csproj" />
     <Project Path="src/Pedidos/Pedidos.csproj" />
   </Folder>
 </Solution>
