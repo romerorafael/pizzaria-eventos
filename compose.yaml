@@ -1,0 +1,9 @@
+name: pizzaria
+
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    hostname: rabbitmq
+    ports:
+      - "127.0.0.1:5672:5672"    # mensagens
+      - "127.0.0.1:15672:15672"  # tela de administração

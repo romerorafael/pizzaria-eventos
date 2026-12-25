@@ -8,7 +8,7 @@ O desenho do sistema e as decisões estão em [docs/arquitetura.md](docs/arquite
 ## Passo a passo
 
 - [x] **0. Arquitetura e repositório:** serviços, eventos e responsabilidades
-- [ ] **1. Primeira mensagem:** um programa envia, outro recebe
+- [x] **1. Primeira mensagem:** um programa envia, outro recebe
 - [ ] **2. Pedidos e Cozinha:** API publicando e confirmação de mensagem
 - [ ] **3. Entrega e Painel ao vivo:** um evento com vários interessados
 - [ ] **4. Quebrar de propósito:** novas tentativas, fila de erros e mensagens duplicadas

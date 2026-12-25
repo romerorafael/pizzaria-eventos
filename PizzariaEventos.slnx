@@ -1,0 +1,6 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/Destinatario/Destinatario.csproj" />
+    <Project Path="src/Remetente/Remetente.csproj" />
+  </Folder>
+</Solution>
