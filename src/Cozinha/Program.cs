@@ -8,7 +8,7 @@ var builder = Host.CreateApplicationBuilder(args);
 
 builder.Services.AddSingleton<IForno, FornoSimulado>();
 
-await builder.Services.AddRabbitMqAsync("localhost");
+await builder.Services.AddRabbitMqAsync(builder.Configuration.GetConnectionString("RabbitMq")!);
 await builder.Services.AddRegistroEmPostgresAsync(builder.Configuration.GetConnectionString("Cozinha")!);
 
 builder.Services.AddConsumidorRabbitMq<PedidoCriado, PrepararPizza>("cozinha");

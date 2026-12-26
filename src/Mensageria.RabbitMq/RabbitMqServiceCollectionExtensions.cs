@@ -8,7 +8,7 @@ public static class RabbitMqServiceCollectionExtensions
 {
     public static async Task AddRabbitMqAsync(this IServiceCollection services, string endereco)
     {
-        var factory = new ConnectionFactory { HostName = endereco };
+        var factory = new ConnectionFactory { Uri = new Uri(endereco) };
         var conexao = await factory.CreateConnectionAsync();
 
         services.AddSingleton<IConnection>(_ => conexao);

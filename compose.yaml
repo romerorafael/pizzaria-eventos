@@ -1,5 +1,14 @@
 name: pizzaria
 
+x-rabbitmq: &rabbitmq
+  ConnectionStrings__RabbitMq: amqp://guest:guest@rabbitmq:5672
+
+x-infraestrutura: &infraestrutura
+  rabbitmq:
+    condition: service_healthy
+  postgres:
+    condition: service_healthy
+
 services:
   rabbitmq:
     image: rabbitmq:4-management
@@ -7,6 +16,12 @@ services:
     ports:
       - "127.0.0.1:5672:5672"    # mensagens
       - "127.0.0.1:15672:15672"  # tela de administração
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_port_connectivity"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
   postgres:
     image: postgres:17-alpine
     environment:
@@ -16,6 +31,56 @@ services:
       - "127.0.0.1:5432:5432"    # banco de dados
     volumes:
       - dados-postgres:/var/lib/postgresql/data
+      - ./postgres/criar-bancos.sql:/docker-entrypoint-initdb.d/criar-bancos.sql:ro
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "pizzaria"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  cozinha:
+    build:
+      context: .
+      args:
+        SERVICO: Cozinha
+    environment:
+      <<: *rabbitmq
+      ConnectionStrings__Cozinha: Host=postgres;Database=cozinha;Username=pizzaria;Password=pizzaria
+    depends_on: *infraestrutura
+
+  entrega:
+    build:
+      context: .
+      args:
+        SERVICO: Entrega
+    environment:
+      <<: *rabbitmq
+      ConnectionStrings__Entrega: Host=postgres;Database=entrega;Username=pizzaria;Password=pizzaria
+    depends_on: *infraestrutura
+
+  painel:
+    build:
+      context: .
+      args:
+        SERVICO: Painel
+    environment:
+      <<: *rabbitmq
+      ConnectionStrings__Painel: Host=postgres;Database=painel;Username=pizzaria;Password=pizzaria
+    ports:
+      - "127.0.0.1:5200:8080"
+    depends_on: *infraestrutura
+
+  pedidos:
+    build:
+      context: .
+      args:
+        SERVICO: Pedidos
+    environment:
+      <<: *rabbitmq
+      ConnectionStrings__Pedidos: Host=postgres;Database=pedidos;Username=pizzaria;Password=pizzaria
+    ports:
+      - "127.0.0.1:5100:8080"
+    depends_on: *infraestrutura
 
 volumes:
   dados-postgres:

@@ -11,7 +11,7 @@ builder.Services.AddValidation();
 builder.Services.AddDbContext<PedidosDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Pedidos")));
 
-await builder.Services.AddRabbitMqAsync("localhost");
+await builder.Services.AddRabbitMqAsync(builder.Configuration.GetConnectionString("RabbitMq")!);
 
 builder.Services.AddScoped<IRepositorioDePedidos, RepositorioDePedidos>();
 builder.Services.AddScoped<CriarPedido>();
@@ -20,6 +20,8 @@ builder.Services.AddHostedService<PublicadorDeEventosPendentes>();
 
 var app = builder.Build();
 
+await app.AtualizarBancoAsync();
+
 app.MapPedidos();
 
-app.Run("http://localhost:5100");
+app.Run();

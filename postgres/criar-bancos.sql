@@ -1,0 +1,3 @@
+CREATE DATABASE cozinha;
+CREATE DATABASE entrega;
+CREATE DATABASE painel;

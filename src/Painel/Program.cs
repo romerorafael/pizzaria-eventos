@@ -10,7 +10,7 @@ var builder = WebApplication.CreateBuilder(args);
 var banco = builder.Configuration.GetConnectionString("Painel")!;
 await builder.Services.AddQuadroEmPostgresAsync(banco);
 
-await builder.Services.AddRabbitMqAsync("localhost");
+await builder.Services.AddRabbitMqAsync(builder.Configuration.GetConnectionString("RabbitMq")!);
 await builder.Services.AddRegistroEmPostgresAsync(banco);
 builder.Services.AddConsumidorRabbitMq<PedidoCriado, AtualizarPainel>("painel-pedido-criado");
 builder.Services.AddConsumidorRabbitMq<PizzaPronta, AtualizarPainel>("painel-pizza-pronta");
@@ -22,4 +22,4 @@ app.UseDefaultFiles();
 app.UseStaticFiles();
 app.MapPainel();
 
-app.Run("http://localhost:5200");
+app.Run();
