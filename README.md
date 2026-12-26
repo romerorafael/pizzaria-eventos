@@ -1,5 +1,7 @@
 # Pizzaria de Eventos
 
+![Testes](https://github.com/romerorafael/pizzaria-eventos/actions/workflows/testes.yml/badge.svg)
+
 Projeto de estudo de mensageria e nuvem: uma pizzaria em que cada etapa do pedido é um programa separado, e eles
 conversam só por mensagens.
 
@@ -13,57 +15,59 @@ O desenho do sistema e as decisões estão em [docs/arquitetura.md](docs/arquite
 - [x] **3. Entrega e Painel ao vivo:** um evento com vários interessados
 - [x] **4. Quebrar de propósito:** novas tentativas, fila de erros e mensagens duplicadas
 - [x] **5. Banco de dados e outbox:** não perder mensagem entre o banco e a fila
-- [ ] **6. Contêineres e testes automáticos:** Docker e GitHub Actions
+- [x] **6. Contêineres e testes automáticos:** Docker e GitHub Actions
 - [ ] **7. Primeiro serviço na nuvem:** Cloud Run, configuração, segredos e alerta de orçamento
 - [ ] **8. Sistema completo na nuvem:** Pub/Sub, logs e acompanhamento
 
 ## Requisitos
 
-- .NET SDK 11
 - Docker Desktop
+- .NET SDK 11, só para desenvolver e testar
 
 ## Rodar
 
-Suba o RabbitMQ e o PostgreSQL:
+Ligue a pizzaria inteira. A primeira vez demora mais, porque cria as imagens:
 
 ```powershell
-docker compose up -d
+docker compose up -d --build
 ```
 
-Só na primeira vez, crie os bancos e as tabelas de Pedidos:
-
-```powershell
-'cozinha','entrega','painel' | ForEach-Object { docker compose exec postgres createdb -U pizzaria $_ }
-```
-```powershell
-dotnet tool restore
-```
-```powershell
-dotnet ef database update --project src/Pedidos
-```
-
-Ligue cada serviço em um terminal:
-
-```powershell
-dotnet run --project src/Painel
-```
-```powershell
-dotnet run --project src/Entrega
-```
-```powershell
-dotnet run --project src/Cozinha
-```
-```powershell
-dotnet run --project src/Pedidos
-```
-
-Faça um pedido em outro terminal:
+Faça um pedido:
 
 ```powershell
 Invoke-RestMethod -Method Post -Uri http://localhost:5100/pedidos -ContentType 'application/json' -Body '{"cliente":"Ana","sabor":"Calabresa"}'
 ```
 
-Acompanhe os pedidos ao vivo em http://localhost:5200. A tela do RabbitMQ fica em http://localhost:15672, com usuário e senha `guest`.
+Acompanhe os pedidos ao vivo em http://localhost:5200. A tela do RabbitMQ fica em http://localhost:15672, com usuário e
+senha `guest`.
+
+Desligue sem perder os dados:
+
+```powershell
+docker compose stop
+```
+
+## Desenvolver
+
+Para rodar um serviço fora do contêiner, desligue o dele antes. Exemplo com a Cozinha:
+
+```powershell
+docker compose stop cozinha
+```
+```powershell
+dotnet run --project src/Cozinha
+```
+
+## Testar
+
+Com o Docker ligado:
+
+```powershell
+dotnet test
+```
+
+Os testes de integração ligam um RabbitMQ e um PostgreSQL próprios e os apagam no final. O GitHub Actions roda tudo a
+cada envio para a `main`.
 
 ## Provocar falhas
 

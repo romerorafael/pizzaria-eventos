@@ -140,6 +140,8 @@ src/
   Mensageria.PubSub/     implementação na nuvem (passo 8)
   Pedidos/  Cozinha/  Entrega/  Painel/
 tests/
+  Testes.Unidade/        uma peça por vez, com dublês
+  Testes.Integracao/     com RabbitMQ e PostgreSQL de verdade, no Docker
 ```
 
 Dentro de cada serviço, o código é separado por responsabilidade. Exemplo com Pedidos:
@@ -169,6 +171,14 @@ Como o SOLID aparece aqui:
 - **Inversão de dependência:** as regras dependem das interfaces de `Mensageria`, e só a inicialização de cada
   serviço escolhe a implementação.
 
+## Contêineres e configuração
+
+- Um só `Dockerfile` serve aos quatro serviços. O argumento `SERVICO` diz qual compilar.
+- Nenhum endereço fica no código. No computador, eles vêm do `appsettings.Development.json`. Nos contêineres, de
+  variáveis de ambiente no `compose.yaml`, como `ConnectionStrings__RabbitMq`.
+- Os serviços só ligam depois que o RabbitMQ e o PostgreSQL respondem.
+- `postgres/criar-bancos.sql` cria os bancos quando o volume está vazio. Cada serviço cria as próprias tabelas ao ligar.
+
 ## Decisões
 
 | Decisão | Motivo | Custo aceito |
@@ -181,5 +191,6 @@ Como o SOLID aparece aqui:
 | PostgreSQL, só no passo 5 | Primeiro sentir o problema, depois resolver | Até lá, reiniciar um serviço apaga a memória dele |
 | Entity Framework em Pedidos, SQL direto no resto | Pedidos grava duas tabelas juntas e muda com o tempo. As outras são pequenas e fixas | Dois jeitos de acessar o banco |
 | *Outbox* consultado a cada segundo | Simples de entender | Até um segundo de espera por evento |
+| Tabelas criadas ao ligar o serviço | Um comando basta para começar | Com várias cópias do mesmo serviço, seria melhor uma etapa separada |
 
 Em aberto: onde hospedar o PostgreSQL na nuvem (passo 7).
