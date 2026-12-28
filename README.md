@@ -5,7 +5,8 @@
 Projeto de estudo de mensageria e nuvem: uma pizzaria em que cada etapa do pedido é um programa separado, e eles
 conversam só por mensagens.
 
-O desenho do sistema e as decisões estão em [docs/arquitetura.md](docs/arquitetura.md).
+O desenho do sistema e as decisões estão em [docs/arquitetura.md](docs/arquitetura.md). O serviço Pedidos também roda no
+Google Cloud: veja [docs/nuvem.md](docs/nuvem.md).
 
 ## Passo a passo
 
@@ -16,7 +17,7 @@ O desenho do sistema e as decisões estão em [docs/arquitetura.md](docs/arquite
 - [x] **4. Quebrar de propósito:** novas tentativas, fila de erros e mensagens duplicadas
 - [x] **5. Banco de dados e outbox:** não perder mensagem entre o banco e a fila
 - [x] **6. Contêineres e testes automáticos:** Docker e GitHub Actions
-- [ ] **7. Primeiro serviço na nuvem:** Cloud Run, configuração, segredos e alerta de orçamento
+- [x] **7. Primeiro serviço na nuvem:** Cloud Run, configuração, segredos e alerta de orçamento
 - [ ] **8. Sistema completo na nuvem:** Pub/Sub, logs e acompanhamento
 
 ## Requisitos
@@ -56,6 +57,12 @@ docker compose stop cozinha
 ```
 ```powershell
 dotnet run --project src/Cozinha
+```
+
+Para ligar Pedidos sem mensageria, como na nuvem, deixe o endereço do RabbitMQ vazio. Os eventos ficam guardados no banco:
+
+```powershell
+dotnet run --project src/Pedidos -- --ConnectionStrings:RabbitMq=
 ```
 
 ## Testar

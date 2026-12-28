@@ -101,6 +101,7 @@ uma fila que já existe: para mudá-las, é preciso apagar a fila antes.
 | Erro passageiro | Até 4 tentativas, com espera de 1, 2 e 4 segundos | 4 |
 | Erro que não passa | A mensagem vai para uma fila de erros | 4 |
 | Mensagem duplicada | O consumidor guarda os `id` já processados e ignora a repetição | 4 e 5 |
+| Pedidos ligado sem o endereço do broker | Avisa no log e guarda os eventos no banco. Quando houver broker, eles são publicados | 7 |
 | Pedido salvo, mas evento não publicado | *Outbox*: os dois são gravados na mesma transação, e o evento é publicado depois | 5 |
 
 A entrega é **pelo menos uma vez**: uma mensagem pode chegar repetida, e todo consumidor precisa aguentar isso.
@@ -156,7 +157,8 @@ Pedidos/
 ```
 
 - As dependências apontam para dentro: `Api` conhece `Aplicacao`, que conhece `Dominio`. O `Dominio` não conhece ninguém.
-- Só o `Program.cs` conhece o RabbitMQ, por meio de `Mensageria.RabbitMq`. O resto usa as interfaces de `Mensageria`.
+- Só a montagem do serviço conhece o RabbitMQ, por meio de `Mensageria.RabbitMq`: o `Program.cs` e, em Pedidos, a classe
+  `PublicacaoDeEventosExtensions`. O resto usa as interfaces de `Mensageria`.
 - Cada classe, record ou interface fica no próprio arquivo, com o mesmo nome.
 - Um objeto nunca existe em estado inválido: as regras são conferidas no construtor.
 - Um serviço sem HTTP, como a Cozinha, não tem a pasta `Api`.
@@ -175,8 +177,11 @@ Como o SOLID aparece aqui:
 
 - Um só `Dockerfile` serve aos quatro serviços. O argumento `SERVICO` diz qual compilar.
 - Nenhum endereço fica no código. No computador, eles vêm do `appsettings.Development.json`. Nos contêineres, de
-  variáveis de ambiente no `compose.yaml`, como `ConnectionStrings__RabbitMq`.
-- Os serviços só ligam depois que o RabbitMQ e o PostgreSQL respondem.
+  variáveis de ambiente no `compose.yaml`, como `ConnectionStrings__RabbitMq`. Na nuvem, o endereço do banco vem do
+  Secret Manager.
+- Em Pedidos, o endereço do RabbitMQ é opcional. Sem ele, `PublicacaoDeEventosExtensions` não liga o publicador e liga o
+  `AvisoDeMensageriaDesligada`.
+- No `docker compose`, os serviços só ligam depois que o RabbitMQ e o PostgreSQL respondem.
 - `postgres/criar-bancos.sql` cria os bancos quando o volume está vazio. Cada serviço cria as próprias tabelas ao ligar.
 
 ## Decisões
@@ -192,5 +197,7 @@ Como o SOLID aparece aqui:
 | Entity Framework em Pedidos, SQL direto no resto | Pedidos grava duas tabelas juntas e muda com o tempo. As outras são pequenas e fixas | Dois jeitos de acessar o banco |
 | *Outbox* consultado a cada segundo | Simples de entender | Até um segundo de espera por evento |
 | Tabelas criadas ao ligar o serviço | Um comando basta para começar | Com várias cópias do mesmo serviço, seria melhor uma etapa separada |
+| PostgreSQL da nuvem no Neon | Plano gratuito sem prazo, e dorme sem uso | Mais uma conta, e o primeiro acesso depois de dormir é mais lento |
+| Na nuvem, serviço fechado e com uma só cópia | Limita o gasto e o acesso | Testar exige login, e não aguenta muitos acessos |
 
-Em aberto: onde hospedar o PostgreSQL na nuvem (passo 7).
+O que está na nuvem e como publicar: [nuvem.md](nuvem.md).
