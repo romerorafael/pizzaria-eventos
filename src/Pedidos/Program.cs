@@ -1,4 +1,3 @@
-using Mensageria.RabbitMq;
 using Pedidos.Api;
 using Pedidos.Aplicacao;
 using Microsoft.EntityFrameworkCore;
@@ -8,15 +7,14 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddValidation();
 
+await builder.Services.AddPublicacaoDeEventosAsync(endereco: builder.Configuration.GetConnectionString("RabbitMq"));
+
 builder.Services.AddDbContext<PedidosDbContext>(options =>
     options.UseNpgsql(builder.Configuration.GetConnectionString("Pedidos")));
-
-await builder.Services.AddRabbitMqAsync(builder.Configuration.GetConnectionString("RabbitMq")!);
 
 builder.Services.AddScoped<IRepositorioDePedidos, RepositorioDePedidos>();
 builder.Services.AddScoped<CriarPedido>();
 
-builder.Services.AddHostedService<PublicadorDeEventosPendentes>();
 
 var app = builder.Build();
 
