@@ -1,8 +1,8 @@
 # Plano do passo 7: primeiro serviço na nuvem
 
-**Situação em 28/12/2026:** no ar. Falta só conferir na tela de faturamento o alerta e o teto de gastos, criados no
-pedacinho 1. Pedidos está no Cloud Run, e um pedido feito pela nuvem foi conferido no Neon, com o
-evento à espera do passo 8. Como usar, publicar e desligar: [nuvem.md](nuvem.md).
+**Situação em 28/12/2026:** concluído. Pedidos está no Cloud Run, um pedido feito pela nuvem foi conferido no Neon, com o
+evento à espera do passo 8, e o alerta e o teto de gastos estão ligados. Como usar, publicar e desligar:
+[nuvem.md](nuvem.md).
 
 **Objetivo:** Pedidos rodando no Google Cloud Run, com um PostgreSQL na nuvem, senha guardada num cofre e gasto
 controlado. Só Pedidos vai agora. Os outros serviços vão no passo 8, com o Pub/Sub.
@@ -53,7 +53,7 @@ Três proteções, da mais fraca para a mais forte:
 
 1. **Alerta de orçamento:** avisa por e-mail, mas não impede o gasto.
 2. **Teto de gastos (*spend cap*):** pausa o Cloud Run até o mês seguinte. Não é instantâneo, então um gasto pequeno pode
-   passar. Falta confirmar se ele aparece durante o período de teste.
+   passar. Ele aparece também durante o período de teste.
 3. **Limites do serviço:** 1 cópia, pouca memória e acesso só com login.
 
 ## Pedacinhos
